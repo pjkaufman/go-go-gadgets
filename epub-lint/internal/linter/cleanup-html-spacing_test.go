@@ -91,6 +91,10 @@ var cleanupHtmlSpacingTestCases = map[string]cleanupHtmlSpacingTestCase{
 	<p>More text here</p>
 `,
 	},
+	"make sure that unicode spacing is properly cleaned up": {
+		inputText:    "<p>Text here</p>\u00a0",
+		expectedText: "<p>Text here</p>\n",
+	},
 }
 
 func TestCleanupHtmlSpacing(t *testing.T) {

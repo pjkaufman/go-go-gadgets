@@ -3,6 +3,7 @@ package linter
 import (
 	"regexp"
 	"unicode"
+	"unicode/utf8"
 )
 
 var (
@@ -25,9 +26,9 @@ func CleanupHtmlSpacing(text string) string {
 }
 
 func removeStartingSpacing(text string) string {
-	for i := range len(text) {
-		if !unicode.IsSpace(rune(text[i])) {
-			return text[i:]
+	for index, r := range text {
+		if !unicode.IsSpace(r) {
+			return text[index:]
 		}
 	}
 
@@ -35,10 +36,14 @@ func removeStartingSpacing(text string) string {
 }
 
 func removeEndingSpacing(text string) string {
-	for i := len(text) - 1; i >= 0; i-- {
-		if !unicode.IsSpace(rune(text[i])) {
-			return text[0:i+1] + "\n"
+	for index := len(text); index > 0; {
+		r, size := utf8.DecodeLastRuneInString(text[:index])
+
+		if !unicode.IsSpace(r) {
+			return text[:index] + "\n"
 		}
+
+		index -= size
 	}
 
 	return text
