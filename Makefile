@@ -1,4 +1,4 @@
-.PHONY: test install cover lint bench generate install-termux clean update-deps
+.PHONY: test test-race install cover lint bench generate install-termux clean update-deps golden deadcode
 
 # Tool definitions
 TOOLS := epub-lint song-converter cat-ascii magnum jp-proc versy
