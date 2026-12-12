@@ -85,7 +85,10 @@ func moveTranslatorsNotes(epubFile string) error {
 			navFilename = path.Join(opfFolder, navFilename)
 		}
 
-		numberOfTranslatorsNotes, err := epubhandler.MoveTranslatorsNotes(epubInfo.FilePathsInSpineOrder, opfFolder, ncxFilename, epubInfo.OpfFile, navFilename, nameToUpdatedContents, getFileContentsByName)
+		numberOfTranslatorsNotes, err := epubhandler.MoveTranslatorsNotes(epubInfo.FilePathsInSpineOrder, opfFolder, ncxFilename, epubInfo.OpfFile, navFilename, nameToUpdatedContents, getFileContentsByName, func(filename string) bool {
+			_, exists := zipFiles[filename]
+			return exists
+		})
 		if err != nil {
 			return nil, err
 		}
