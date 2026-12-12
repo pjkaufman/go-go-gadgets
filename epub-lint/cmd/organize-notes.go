@@ -85,7 +85,7 @@ func moveTranslatorsNotes(epubFile string) error {
 			navFilename = path.Join(opfFolder, navFilename)
 		}
 
-		numberOfTranslatorsNotes, err := epubhandler.MoveTranslatorsNotes(epubInfo.FilePathsInSpineOrder, opfFolder, ncxFilename, epubInfo.OpfFile, navFilename, nameToUpdatedContents, getFileContentsByName, func(filename string) bool {
+		numberOfTranslatorsNotes, translatorNotesFileExists, err := epubhandler.MoveTranslatorsNotes(epubInfo.FilePathsInSpineOrder, opfFolder, ncxFilename, epubInfo.OpfFile, navFilename, nameToUpdatedContents, getFileContentsByName, func(filename string) bool {
 			_, exists := zipFiles[filename]
 			return exists
 		})
@@ -103,14 +103,18 @@ func moveTranslatorsNotes(epubFile string) error {
 		}
 
 		if numberOfTranslatorsNotes > 0 {
-			var notesPluralization = "s"
+			notesPluralization := "s"
+			fileAction := "Adding"
 			if numberOfTranslatorsNotes == 1 {
 				notesPluralization = ""
 			}
+			if translatorNotesFileExists {
+				fileAction = "Updating"
+			}
 
-			logger.WriteInfof("Found %d translator's note%s.\nAdding translator's notes file.\n", numberOfTranslatorsNotes, notesPluralization)
+			logger.WriteInfof("Found %d new translator's note%s.\n%s translator's notes file.\n", numberOfTranslatorsNotes, notesPluralization, fileAction)
 		} else {
-			logger.WriteInfo("No translator's notes found.")
+			logger.WriteInfo("No new translator's notes found.")
 		}
 
 		return handledFiles, nil

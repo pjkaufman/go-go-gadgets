@@ -1,6 +1,7 @@
 package epubhandler
 
 import (
+	"errors"
 	"fmt"
 	"path"
 	"path/filepath"
@@ -39,7 +40,7 @@ type translatorNoteRecord struct {
 	backlink string
 }
 
-func MoveTranslatorsNotes(spineOrder []string, opfFolder, ncxFilename, opfFilename, navFilename string, nameToUpdatedContents map[string]string, getContentByFileName func(string) (string, error), fileExists func(string) bool) (int, error) {
+func MoveTranslatorsNotes(spineOrder []string, opfFolder, ncxFilename, opfFilename, navFilename string, nameToUpdatedContents map[string]string, getContentByFileName func(string) (string, error), fileExists func(string) bool) (int, bool, error) {
 	var (
 		fullFilePaths   = make([]string, len(spineOrder))
 		lastContentPath string
@@ -61,12 +62,12 @@ func MoveTranslatorsNotes(spineOrder []string, opfFolder, ncxFilename, opfFilena
 		var err error
 		existingNotesContents, err = getContentByFileName(tlNotesFilePath)
 		if err != nil {
-			return 0, err
+			return 0, tlNotesFileExists, err
 		}
 
 		existingNotes, maxNoteNumber, err = parseTranslatorNoteItems(existingNotesContents)
 		if err != nil {
-			return 0, err
+			return 0, tlNotesFileExists, err
 		}
 	}
 
@@ -82,21 +83,21 @@ func MoveTranslatorsNotes(spineOrder []string, opfFolder, ncxFilename, opfFilena
 
 		contents, err := getContentByFileName(fullFilePath)
 		if err != nil {
-			return 0, err
+			return 0, tlNotesFileExists, err
 		}
 
 		nameParts := strings.Split(fullFilePath, "/")
 		var fileTranslatorNotes []string
 		contents, fileTranslatorNotes, startingNumber, err = linter.GetTranslatorsNotes(contents, nameParts[len(nameParts)-1], tlNoteFileName, startingNumber)
 		if err != nil {
-			return 0, err
+			return 0, tlNotesFileExists, err
 		}
 
 		translatorNoteCount += len(fileTranslatorNotes)
 		for _, noteItem := range fileTranslatorNotes {
 			noteNumber, noteContent, backlink, err := parseTranslatorNoteItem(noteItem)
 			if err != nil {
-				return 0, err
+				return 0, tlNotesFileExists, err
 			}
 			newNotes = append(newNotes, translatorNoteRecord{
 				number:   noteNumber,
@@ -109,22 +110,24 @@ func MoveTranslatorsNotes(spineOrder []string, opfFolder, ncxFilename, opfFilena
 	}
 
 	if len(newNotes) == 0 && !tlNotesFileExists {
-		return translatorNoteCount, nil
+		return translatorNoteCount, tlNotesFileExists, nil
 	}
 
-	allNotes := append(existingNotes, newNotes...)
+	allNotes := make([]translatorNoteRecord, 0, len(existingNotes)+len(newNotes))
+	allNotes = append(allNotes, existingNotes...)
+	allNotes = append(allNotes, newNotes...)
 	references, err := collectTranslatorNoteReferences(fullFilePaths, tlNotesFilePath, nameToUpdatedContents)
 	if err != nil {
-		return 0, err
+		return 0, tlNotesFileExists, err
 	}
 	if len(references) != len(allNotes) {
-		return 0, fmt.Errorf("found %d translator's note references but %d translator's note entries", len(references), len(allNotes))
+		return 0, tlNotesFileExists, fmt.Errorf("found %d translator's note references but %d translator's note entries", len(references), len(allNotes))
 	}
 
 	notesByNumber := make(map[int]translatorNoteRecord, len(allNotes))
 	for _, note := range allNotes {
 		if _, exists := notesByNumber[note.number]; exists {
-			return 0, fmt.Errorf("duplicate translator's note number %d", note.number)
+			return 0, tlNotesFileExists, fmt.Errorf("duplicate translator's note number %d", note.number)
 		}
 		notesByNumber[note.number] = note
 	}
@@ -141,12 +144,12 @@ func MoveTranslatorsNotes(spineOrder []string, opfFolder, ncxFilename, opfFilena
 	seenReferences := make(map[int]struct{}, len(references))
 	for i, reference := range references {
 		if _, exists := seenReferences[reference.number]; exists {
-			return 0, fmt.Errorf("duplicate translator's note reference %d", reference.number)
+			return 0, tlNotesFileExists, fmt.Errorf("duplicate translator's note reference %d", reference.number)
 		}
 		seenReferences[reference.number] = struct{}{}
 		note, ok := notesByNumber[reference.number]
 		if !ok {
-			return 0, fmt.Errorf("translator's note reference %d has no matching note entry", reference.number)
+			return 0, tlNotesFileExists, fmt.Errorf("translator's note reference %d has no matching note entry", reference.number)
 		}
 		note.number = i + 1
 		orderedNotes = append(orderedNotes, note)
@@ -159,7 +162,7 @@ func MoveTranslatorsNotes(spineOrder []string, opfFolder, ncxFilename, opfFilena
 		}
 		contents, err := renumberTranslatorNoteReferences(contents, renumberedByOldNumber)
 		if err != nil {
-			return 0, fmt.Errorf("failed to update translator's note references in %q: %w", fullFilePath, err)
+			return 0, tlNotesFileExists, fmt.Errorf("failed to update translator's note references in %q: %w", fullFilePath, err)
 		}
 		nameToUpdatedContents[fullFilePath] = contents
 	}
@@ -172,7 +175,7 @@ func MoveTranslatorsNotes(spineOrder []string, opfFolder, ncxFilename, opfFilena
 	if tlNotesFileExists {
 		updatedNotesContents, err := replaceTranslatorNoteItems(existingNotesContents, translatorNoteListItems)
 		if err != nil {
-			return 0, err
+			return 0, tlNotesFileExists, err
 		}
 		nameToUpdatedContents[tlNotesFilePath] = updatedNotesContents
 	} else {
@@ -180,7 +183,7 @@ func MoveTranslatorsNotes(spineOrder []string, opfFolder, ncxFilename, opfFilena
 
 		opfFileContents, err := getContentByFileName(opfFilename)
 		if err != nil {
-			return 0, err
+			return 0, tlNotesFileExists, err
 		}
 		opfFileContents = AddFileToOpf(opfFileContents, relativePath, "tl_notes", "application/xhtml+xml")
 		nameToUpdatedContents[opfFilename] = opfFileContents
@@ -188,7 +191,7 @@ func MoveTranslatorsNotes(spineOrder []string, opfFolder, ncxFilename, opfFilena
 		if ncxFilename != "" {
 			ncxFileContents, err := getContentByFileName(ncxFilename)
 			if err != nil {
-				return 0, err
+				return 0, tlNotesFileExists, err
 			}
 
 			ncxFileContents = AddFileToNcx(ncxFileContents, relativePath, "Translator's Notes", "tl_notes")
@@ -201,13 +204,13 @@ func MoveTranslatorsNotes(spineOrder []string, opfFolder, ncxFilename, opfFilena
 			)
 			navFileContents, err := getContentByFileName(navFilename)
 			if err != nil {
-				return 0, err
+				return 0, tlNotesFileExists, err
 			}
 
 			var relativeTlNotesPath string
 			relativeTlNotesPath, err = filepath.Rel(navFolderPath, tlNotesFilePath)
 			if err != nil {
-				return 0, fmt.Errorf("Failed to determine relative path between nav file %q and file %q: %w", navFilename, tlNotesFilePath, err)
+				return 0, tlNotesFileExists, fmt.Errorf("Failed to determine relative path between nav file %q and file %q: %w", navFilename, tlNotesFilePath, err)
 			}
 
 			relativeTlNotesPath = filepath.ToSlash(relativeTlNotesPath)
@@ -215,7 +218,7 @@ func MoveTranslatorsNotes(spineOrder []string, opfFolder, ncxFilename, opfFilena
 		}
 	}
 
-	return translatorNoteCount, nil
+	return translatorNoteCount, tlNotesFileExists, nil
 }
 
 type translatorNoteReference struct {
@@ -327,7 +330,7 @@ func formatTranslatorNoteItem(note translatorNoteRecord) string {
 func replaceTranslatorNoteItems(contents string, items []string) (string, error) {
 	match := translatorNoteListPattern.FindStringSubmatchIndex(contents)
 	if match == nil {
-		return "", fmt.Errorf("existing translator's notes file does not contain an ordered list")
+		return "", errors.New("existing translator's notes file does not contain an ordered list")
 	}
 	listContents := "\n				" + strings.Join(items, "				")
 	return contents[:match[3]] + listContents + contents[match[4]:], nil
