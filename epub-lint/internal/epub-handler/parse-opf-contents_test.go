@@ -665,6 +665,114 @@ var parseOpfContentsTestCases = map[string]parseOpfContentsTestCase{
 			OpfFile: opfFilename,
 		},
 	},
+	"make sure that parsing an opf with an encoded space in an href decodes it properly": {
+		inputText: `<?xml version="1.0" encoding="utf-8"?>
+<package version="3.0">
+  <manifest>
+    <item id="test" href="My%20Book.xhtml" media-type="application/xhtml+xml"/>
+  </manifest>
+</package>`,
+		expectedEpubInfo: epubhandler.EpubInfo{
+			HtmlFiles: map[string]struct{}{
+				"My Book.xhtml": {},
+			},
+			ImagesFiles: make(map[string]struct{}),
+			CssFiles:    make(map[string]struct{}),
+			OtherFiles:  make(map[string]struct{}),
+			Version:     3,
+			OpfFile:     opfFilename,
+		},
+	},
+	"make sure that parsing an opf with a literal plus in an href preserves it": {
+		inputText: `<?xml version="1.0" encoding="utf-8"?>
+<package version="3.0">
+  <manifest>
+    <item id="test" href="My+Book.xhtml" media-type="application/xhtml+xml"/>
+  </manifest>
+</package>`,
+		expectedEpubInfo: epubhandler.EpubInfo{
+			HtmlFiles: map[string]struct{}{
+				"My+Book.xhtml": {},
+			},
+			ImagesFiles: make(map[string]struct{}),
+			CssFiles:    make(map[string]struct{}),
+			OtherFiles:  make(map[string]struct{}),
+			Version:     3,
+			OpfFile:     opfFilename,
+		},
+	},
+	"make sure that parsing an opf with an encoded plus in an href decodes it properly": {
+		inputText: `<?xml version="1.0" encoding="utf-8"?>
+<package version="3.0">
+  <manifest>
+    <item id="test" href="My%2BBook.xhtml" media-type="application/xhtml+xml"/>
+  </manifest>
+</package>`,
+		expectedEpubInfo: epubhandler.EpubInfo{
+			HtmlFiles: map[string]struct{}{
+				"My+Book.xhtml": {},
+			},
+			ImagesFiles: make(map[string]struct{}),
+			CssFiles:    make(map[string]struct{}),
+			OtherFiles:  make(map[string]struct{}),
+			Version:     3,
+			OpfFile:     opfFilename,
+		},
+	},
+	"make sure that parsing an opf with a fragment in an href removes the fragment": {
+		inputText: `<?xml version="1.0" encoding="utf-8"?>
+<package version="3.0">
+  <manifest>
+    <item id="test" href="chapter.xhtml#section1" media-type="application/xhtml+xml"/>
+  </manifest>
+</package>`,
+		expectedEpubInfo: epubhandler.EpubInfo{
+			HtmlFiles: map[string]struct{}{
+				"chapter.xhtml": {},
+			},
+			ImagesFiles: make(map[string]struct{}),
+			CssFiles:    make(map[string]struct{}),
+			OtherFiles:  make(map[string]struct{}),
+			Version:     3,
+			OpfFile:     opfFilename,
+		},
+	},
+	"make sure that parsing an opf with an encoded hash in an href preserves it": {
+		inputText: `<?xml version="1.0" encoding="utf-8"?>
+<package version="3.0">
+  <manifest>
+    <item id="test" href="chapter%231.xhtml" media-type="application/xhtml+xml"/>
+  </manifest>
+</package>`,
+		expectedEpubInfo: epubhandler.EpubInfo{
+			HtmlFiles: map[string]struct{}{
+				"chapter#1.xhtml": {},
+			},
+			ImagesFiles: make(map[string]struct{}),
+			CssFiles:    make(map[string]struct{}),
+			OtherFiles:  make(map[string]struct{}),
+			Version:     3,
+			OpfFile:     opfFilename,
+		},
+	},
+	"make sure that parsing an opf with a unicode encoded href decodes it properly": {
+		inputText: `<?xml version="1.0" encoding="utf-8"?>
+<package version="3.0">
+  <manifest>
+    <item id="test" href="%E3%81%82.xhtml" media-type="application/xhtml+xml"/>
+  </manifest>
+</package>`,
+		expectedEpubInfo: epubhandler.EpubInfo{
+			HtmlFiles: map[string]struct{}{
+				"あ.xhtml": {},
+			},
+			ImagesFiles: make(map[string]struct{}),
+			CssFiles:    make(map[string]struct{}),
+			OtherFiles:  make(map[string]struct{}),
+			Version:     3,
+			OpfFile:     opfFilename,
+		},
+	},
 }
 
 func TestParseOpfContents(t *testing.T) {

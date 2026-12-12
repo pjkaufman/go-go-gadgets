@@ -178,10 +178,10 @@ func ParseOpfFile(text, opfFilename string) (EpubInfo, error) {
 func hrefToFile(href string) (string, error) {
 	var before, _, ok = strings.Cut(href, "#")
 	if !ok {
-		return url.QueryUnescape(href)
+		return url.PathUnescape(href)
 	}
 
-	return url.QueryUnescape(before)
+	return url.PathUnescape(before)
 }
 
 func versionTextToInt(versionText string) (int, error) {
