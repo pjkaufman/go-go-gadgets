@@ -174,9 +174,13 @@ func TestMoveTranslatorsNotes(t *testing.T) {
 			t.Parallel()
 			var nameToUpdatedFileContents = map[string]string{}
 
-			actualTranslatorNoteCount, err := epubhandler.MoveTranslatorsNotes(tc.spineOrder, tc.opfFolder, tc.ncxFilename, tc.opfFilename, tc.navFilename, nameToUpdatedFileContents, createTestCaseFileHandlerFunction(tc.validFilesToInitialContent, nameToUpdatedFileContents))
+			actualTranslatorNoteCount, translatorNotesFileExists, err := epubhandler.MoveTranslatorsNotes(tc.spineOrder, tc.opfFolder, tc.ncxFilename, tc.opfFilename, tc.navFilename, nameToUpdatedFileContents, createTestCaseFileHandlerFunction(tc.validFilesToInitialContent, nameToUpdatedFileContents), func(filename string) bool {
+				_, exists := tc.validFilesToInitialContent[filename]
+				return exists
+			})
 			require.NoError(t, err)
 			assert.Equal(t, tc.expectedTranslatorNoteCount, actualTranslatorNoteCount)
+			assert.False(t, translatorNotesFileExists)
 
 			for name, expectedContents := range tc.expectedFileState {
 				actualContents, ok := nameToUpdatedFileContents[name]
@@ -185,4 +189,71 @@ func TestMoveTranslatorsNotes(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestMoveTranslatorsNotesUpdatesExistingFileAndRenumbersInDocumentOrder(t *testing.T) {
+	t.Parallel()
+
+	const (
+		firstSectionPath  = "OPS/Text/section-0001.xhtml"
+		secondSectionPath = "OPS/Text/section-0002.xhtml"
+		notesFilePath     = "OPS/Text/tl_notes.xhtml"
+	)
+	firstSection := `<html><body><p>TL Note: A newly discovered note.</p><p><a id="note_ref_1" href="tl_notes.xhtml#tl_note_1"><sup>1</sup></a></p></body></html>`
+	secondSection := `<html><body><p><a id="note_ref_2" href="tl_notes.xhtml#tl_note_2"><sup>2</sup></a></p></body></html>`
+	existingNotes := `<html><body><ol>
+				<li id="tl_note_1">An existing note.<br/><a href="section-0002.xhtml#note_ref_1">Back to Reference</a></li>
+				<li id="tl_note_2">Another existing note.<br/><a href="section-0002.xhtml#note_ref_2">Back to Reference</a></li>
+</ol></body></html>`
+	initialFiles := map[string]string{
+		firstSectionPath:  firstSection,
+		secondSectionPath: secondSection,
+		notesFilePath:     existingNotes,
+	}
+	updatedFiles := make(map[string]string)
+
+	count, fileExists, err := epubhandler.MoveTranslatorsNotes(
+		[]string{"Text/section-0001.xhtml", "Text/section-0002.xhtml", "Text/tl_notes.xhtml"},
+		"OPS",
+		"",
+		"OPS/content.opf",
+		"",
+		updatedFiles,
+		createTestCaseFileHandlerFunction(initialFiles, updatedFiles),
+		func(filename string) bool {
+			_, exists := initialFiles[filename]
+			return exists
+		},
+	)
+	require.NoError(t, err)
+	assert.Equal(t, 1, count)
+	assert.True(t, fileExists)
+	assert.Equal(t, `<html><body><p><a id="note_ref_1" href="tl_notes.xhtml#tl_note_1"><sup>1</sup></a></p><p><a id="note_ref_2" href="tl_notes.xhtml#tl_note_2"><sup>2</sup></a></p></body></html>`, updatedFiles[firstSectionPath])
+	assert.Equal(t, `<html><body><p><a id="note_ref_3" href="tl_notes.xhtml#tl_note_3"><sup>3</sup></a></p></body></html>`, updatedFiles[secondSectionPath])
+	assert.Equal(t, `<html><body><ol>
+				<li id="tl_note_1">A newly discovered note.<br/><a href="section-0001.xhtml#note_ref_1">Back to Reference</a></li>
+				<li id="tl_note_2">An existing note.<br/><a href="section-0002.xhtml#note_ref_2">Back to Reference</a></li>
+				<li id="tl_note_3">Another existing note.<br/><a href="section-0002.xhtml#note_ref_3">Back to Reference</a></li>
+</ol></body></html>`, updatedFiles[notesFilePath])
+	assert.NotContains(t, updatedFiles, "OPS/content.opf")
+
+	rerunFiles := make(map[string]string)
+	rerunCount, rerunFileExists, err := epubhandler.MoveTranslatorsNotes(
+		[]string{"Text/section-0001.xhtml", "Text/section-0002.xhtml", "Text/tl_notes.xhtml"},
+		"OPS",
+		"",
+		"OPS/content.opf",
+		"",
+		rerunFiles,
+		createTestCaseFileHandlerFunction(updatedFiles, rerunFiles),
+		func(filename string) bool {
+			_, exists := updatedFiles[filename]
+			return exists
+		},
+	)
+	require.NoError(t, err)
+	assert.Zero(t, rerunCount)
+	assert.True(t, rerunFileExists)
+	assert.Equal(t, updatedFiles[notesFilePath], rerunFiles[notesFilePath])
+	assert.NotContains(t, rerunFiles, "OPS/content.opf")
 }
