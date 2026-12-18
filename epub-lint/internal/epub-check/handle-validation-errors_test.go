@@ -1810,3 +1810,31 @@ func TestHandleValidationErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestHandleValidationErrorsForUnrecognizedElement(t *testing.T) {
+	t.Parallel()
+
+	const input = `<p><Heal world_s="">Ahoy!</Heal></p>`
+	const expected = `<p>&lt;Heal world's&gt;Ahoy!</p>`
+	var (
+		updatedContents  = map[string]string{}
+		validationErrors = epubcheck.ValidationErrors{
+			ValidationIssues: []epubcheck.ValidationError{
+				{
+					Code:     "RSC-005",
+					FilePath: "chapter.html",
+					Message:  `Error while parsing file: element "Heal" not allowed here`,
+					Location: &epubcheck.Position{Line: 1, Column: 5},
+				},
+			},
+		}
+	)
+
+	err := epubcheck.HandleValidationErrors(
+		"", "", "", "", "", updatedContents, map[string][]string{},
+		&validationErrors, createTestCaseFileHandlerFunction(map[string]string{"chapter.html": input}, updatedContents), nil,
+	)
+
+	require.NoError(t, err)
+	assert.Equal(t, expected, updatedContents["chapter.html"])
+}

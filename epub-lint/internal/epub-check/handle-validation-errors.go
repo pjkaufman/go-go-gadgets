@@ -263,6 +263,19 @@ func HandleValidationErrors(opfFolder, ncxFilename, opfFilename, epubTitle, epub
 
 				fileUpdated = message.FilePath
 				edits = rulefixes.FixSectionElementUnexpected(message.Location.Line, message.Location.Column, fileContent)
+			} else if strings.HasPrefix(message.Message, unrecognizedElementStart) && strings.HasSuffix(message.Message, unrecognizedElementEnd) {
+				if message.Location == nil {
+					continue
+				}
+
+				elementName := strings.TrimSuffix(strings.TrimPrefix(message.Message, unrecognizedElementStart), unrecognizedElementEnd)
+				fileContent, err = getContentByFileName(message.FilePath)
+				if err != nil {
+					return err
+				}
+
+				fileUpdated = message.FilePath
+				edits = rulefixes.FixUnrecognizedElement(message.Location.Line, message.Location.Column, elementName, fileContent)
 			} else if message.Message == emptyTitleEl {
 				fileContent, err = getContentByFileName(message.FilePath)
 				if err != nil {
