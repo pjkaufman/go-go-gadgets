@@ -1814,8 +1814,9 @@ func TestHandleValidationErrors(t *testing.T) {
 func TestHandleValidationErrorsForUnrecognizedElement(t *testing.T) {
 	t.Parallel()
 
-	const input = `<p><Heal world_s="">Ahoy!</Heal></p>`
-	const expected = `<p>&lt;Heal world's&gt;Ahoy!</p>`
+	const input = `<p class="calibre6"><strong class="calibre4">"Divine Talismans! <Seal> the evil away!"</Seal></strong></p>`
+	const expected = `<p class="calibre6"><strong class="calibre4">"Divine Talismans! &lt;Seal&gt; the evil away!"</strong></p>`
+	const message = `Error while parsing file: element "Seal" not allowed here; expected the element end-tag, text, element "a", "abbr", "area", "audio", "b", "bdi", "bdo", "br", "button", "canvas", "cite", "code", "data", "datalist", "del", "dfn", "em", "embed", "epub:switch", "i", "iframe", "img", "input", "ins", "kbd", "label", "link", "map", "mark", "meta", "meter", "ns1:math", "ns2:svg", "object", "output", "picture", "progress", "q", "ruby", "s", "samp", "script", "select", "slot", "small", "span", "strong", "sub", "sup", "template", "textarea", "time", "u", "var", "video" or "wbr" (with xmlns:ns1="http://www.w3.org/1998/Math/MathML" xmlns:ns2="http://www.w3.org/2000/svg") or an element from another namespace`
 	var (
 		updatedContents  = map[string]string{}
 		validationErrors = epubcheck.ValidationErrors{
@@ -1823,8 +1824,8 @@ func TestHandleValidationErrorsForUnrecognizedElement(t *testing.T) {
 				{
 					Code:     "RSC-005",
 					FilePath: "chapter.html",
-					Message:  `Error while parsing file: element "Heal" not allowed here`,
-					Location: &epubcheck.Position{Line: 1, Column: 5},
+					Message:  message,
+					Location: &epubcheck.Position{Line: 1, Column: 71},
 				},
 			},
 		}

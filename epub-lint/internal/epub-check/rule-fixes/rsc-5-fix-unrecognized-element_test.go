@@ -26,3 +26,12 @@ func TestFixUnrecognizedElementWithoutClosingTag(t *testing.T) {
 
 	checkFinalOutputMatches(t, input, `<p>&lt;Heal&gt;Ahoy!</p>`, edits...)
 }
+
+func TestFixUnrecognizedElementDoesNotChangeStandardHTMLTags(t *testing.T) {
+	t.Parallel()
+
+	const input = `<p><span class="standard">text</span></p>`
+	edits := rulefixes.FixUnrecognizedElement(1, strings.Index(input, "span")+1, "span", input)
+
+	checkFinalOutputMatches(t, input, input, edits...)
+}

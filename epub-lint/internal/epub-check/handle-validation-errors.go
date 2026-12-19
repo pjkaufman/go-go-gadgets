@@ -263,12 +263,11 @@ func HandleValidationErrors(opfFolder, ncxFilename, opfFilename, epubTitle, epub
 
 				fileUpdated = message.FilePath
 				edits = rulefixes.FixSectionElementUnexpected(message.Location.Line, message.Location.Column, fileContent)
-			} else if strings.HasPrefix(message.Message, unrecognizedElementStart) && strings.HasSuffix(message.Message, unrecognizedElementEnd) {
+			} else if elementName, foundElement := getUnrecognizedElementName(message.Message); foundElement {
 				if message.Location == nil {
 					continue
 				}
 
-				elementName := strings.TrimSuffix(strings.TrimPrefix(message.Message, unrecognizedElementStart), unrecognizedElementEnd)
 				fileContent, err = getContentByFileName(message.FilePath)
 				if err != nil {
 					return err
@@ -471,4 +470,18 @@ func getFirstQuotedValue(message string, startIndex int) (string, bool) {
 	}
 
 	return quotedValue, true
+}
+
+func getUnrecognizedElementName(message string) (string, bool) {
+	if !strings.HasPrefix(message, unrecognizedElementStart) {
+		return "", false
+	}
+
+	remainder := strings.TrimPrefix(message, unrecognizedElementStart)
+	quoteEnd := strings.Index(remainder, `"`)
+	if quoteEnd == -1 || !strings.HasPrefix(remainder[quoteEnd+1:], unrecognizedElementEnd) {
+		return "", false
+	}
+
+	return remainder[:quoteEnd], true
 }

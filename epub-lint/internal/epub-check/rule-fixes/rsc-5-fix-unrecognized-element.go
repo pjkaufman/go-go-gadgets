@@ -8,7 +8,7 @@ import (
 
 func FixUnrecognizedElement(line, column int, elementName, contents string) (edits []positions.TextEdit) {
 	offset := positions.GetPositionOffset(contents, line, column)
-	if offset == -1 || elementName == "" {
+	if offset == -1 || elementName == "" || isStandardElement(elementName) {
 		return
 	}
 
@@ -103,9 +103,10 @@ func readTag(contents string, start int) (name string, attributes []string, end 
 	for ; end < len(contents); end++ {
 		switch contents[end] {
 		case '\'', '"':
-			if quote == 0 {
+			switch quote {
+			case 0:
 				quote = contents[end]
-			} else if quote == contents[end] {
+			case contents[end]:
 				quote = 0
 			}
 		case '>':
@@ -189,4 +190,36 @@ func isTagDelimiter(value byte) bool {
 
 func isSpace(value byte) bool {
 	return value == ' ' || value == '\t' || value == '\n' || value == '\r'
+}
+
+func isStandardElement(name string) bool {
+	switch strings.ToLower(name) {
+	case "a", "abbr", "acronym", "address", "area", "article", "aside", "audio", "b", "base",
+		"bdi", "bdo", "blockquote", "body", "br", "button", "canvas", "caption", "cite", "code",
+		"col", "colgroup", "data", "datalist", "dd", "del", "details", "dfn", "dialog", "div",
+		"dl", "dt", "em", "embed", "fieldset", "figcaption", "figure", "footer", "form", "h1",
+		"h2", "h3", "h4", "h5", "h6", "head", "header", "hgroup", "hr", "html", "i", "iframe",
+		"img", "input", "ins", "kbd", "label", "legend", "li", "link", "main", "map", "mark",
+		"menu", "meta", "meter", "nav", "noscript", "object", "ol", "optgroup", "option",
+		"output", "p", "picture", "pre", "progress", "q", "rp", "rt", "ruby", "s", "samp",
+		"script", "search", "section", "select", "slot", "small", "source", "span", "strong",
+		"style", "sub", "summary", "sup", "table", "tbody", "td", "template", "textarea",
+		"tfoot", "th", "thead", "time", "title", "tr", "track", "u", "ul", "var", "video",
+		"wbr", "annotation-xml", "maction", "maligngroup", "malignmark", "math", "menclose",
+		"merror", "mfenced", "mfrac", "mi", "mmultiscripts", "mn", "mo", "mover", "mpadded",
+		"mphantom", "mprescripts", "mroot", "mrow", "ms", "mspace", "msqrt", "mstyle", "msub",
+		"msubsup", "msup", "mtable", "mtd", "mtext", "mtr", "munder", "munderover", "svg",
+		"animate", "animatemotion", "animatetransform", "circle", "clippath", "defs", "desc",
+		"ellipse", "feblend", "fecolormatrix", "fecomponenttransfer", "fecomposite", "feconvolvematrix",
+		"fediffuselighting", "fedisplacementmap", "fedistantlight", "fedropshadow", "feflood",
+		"fefunca", "fefuncb", "fefuncg", "fefuncr", "fegaussianblur", "feimage", "femerge",
+		"femergenode", "femorphology", "feoffset", "fepointlight", "fespecularlighting",
+		"fespotlight", "fetile", "feturbulence", "filter", "foreignobject", "g", "image",
+		"line", "lineargradient", "marker", "mask", "metadata", "path", "pattern", "polygon",
+		"polyline", "radialgradient", "rect", "set", "stop", "switch", "symbol", "text", "textpath",
+		"tspan", "use", "view":
+		return true
+	default:
+		return false
+	}
 }
