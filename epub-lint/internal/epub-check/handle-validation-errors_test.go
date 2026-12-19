@@ -745,6 +745,46 @@ var handleValidationErrorTestCases = map[string]handleValidationErrorTestCase{
 			"chapter.html": `<p class="calibre6"><strong class="calibre4">"Divine Talismans! <Seal> the evil away!"</Seal></strong></p>`,
 		},
 	},
+	"RSC 5: When multiple unrecognized elements are nested, convert all tags to escaped text": {
+		expectedFileState: map[string]string{
+			"chapter.html": `<p class="calibre6">"&lt;Sing&gt; Arondight! &lt;Dance&gt; Tunas!"</p>`,
+		},
+		validationErrors: epubcheck.ValidationErrors{
+			ValidationIssues: []epubcheck.ValidationError{
+				{
+					Code:     "RSC-005",
+					FilePath: "chapter.html",
+					Message:  `Error while parsing file: element "Sing_" not allowed here; expected text or an element from another namespace`,
+					Location: &epubcheck.Position{Line: 1, Column: 28},
+				},
+				{
+					Code:     "RSC-005",
+					FilePath: "chapter.html",
+					Message:  `Error while parsing file: element "Dance_" not allowed here; expected text or an element from another namespace`,
+					Location: &epubcheck.Position{Line: 1, Column: 48},
+				},
+			},
+		},
+		expectedErrorState: epubcheck.ValidationErrors{
+			ValidationIssues: []epubcheck.ValidationError{
+				{
+					Code:     "RSC-005",
+					FilePath: "chapter.html",
+					Message:  `Error while parsing file: element "Sing_" not allowed here; expected text or an element from another namespace`,
+					Location: &epubcheck.Position{Line: 1, Column: 28},
+				},
+				{
+					Code:     "RSC-005",
+					FilePath: "chapter.html",
+					Message:  `Error while parsing file: element "Dance_" not allowed here; expected text or an element from another namespace`,
+					Location: &epubcheck.Position{Line: 1, Column: 48},
+				},
+			},
+		},
+		validFilesToInitialContent: map[string]string{
+			"chapter.html": `<p class="calibre6">"<Sing_> Arondight! <Dance_> Tunas!"</Dance_></Sing_></p>`,
+		},
+	},
 	`RSC 5: When a blockquote fails to be parsed, if the blockquote ends in a closing span element, a self-closing tag, or just text, then it should be updated to have a paragraph tag inserted at the start and end`: {
 		opfFolder:         "OPS",
 		opfFilename:       "OPS/content.opf",
