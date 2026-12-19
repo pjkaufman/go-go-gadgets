@@ -263,6 +263,18 @@ func HandleValidationErrors(opfFolder, ncxFilename, opfFilename, epubTitle, epub
 
 				fileUpdated = message.FilePath
 				edits = rulefixes.FixSectionElementUnexpected(message.Location.Line, message.Location.Column, fileContent)
+			} else if elementName, foundElement := getUnrecognizedElementName(message.Message); foundElement {
+				if message.Location == nil {
+					continue
+				}
+
+				fileContent, err = getContentByFileName(message.FilePath)
+				if err != nil {
+					return err
+				}
+
+				fileUpdated = message.FilePath
+				edits = rulefixes.FixUnrecognizedElement(message.Location.Line, message.Location.Column, elementName, fileContent)
 			} else if message.Message == emptyTitleEl {
 				fileContent, err = getContentByFileName(message.FilePath)
 				if err != nil {
@@ -458,4 +470,18 @@ func getFirstQuotedValue(message string, startIndex int) (string, bool) {
 	}
 
 	return quotedValue, true
+}
+
+func getUnrecognizedElementName(message string) (string, bool) {
+	if !strings.HasPrefix(message, unrecognizedElementStart) {
+		return "", false
+	}
+
+	remainder := strings.TrimPrefix(message, unrecognizedElementStart)
+	quoteEnd := strings.Index(remainder, `"`)
+	if quoteEnd == -1 || !strings.HasPrefix(remainder[quoteEnd+1:], unrecognizedElementEnd) {
+		return "", false
+	}
+
+	return remainder[:quoteEnd], true
 }
