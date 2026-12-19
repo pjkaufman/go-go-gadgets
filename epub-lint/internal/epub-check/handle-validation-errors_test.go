@@ -711,6 +711,40 @@ var handleValidationErrorTestCases = map[string]handleValidationErrorTestCase{
 			"OPS/Text/frontmatter.html": htmlMissingImageAltOriginal,
 		},
 	},
+	"RSC 5: When an unrecognized element is followed by expected-element details, convert it to escaped text": {
+		expectedFileState: map[string]string{
+			"chapter.html": `<p class="calibre6"><strong class="calibre4">"Divine Talismans! &lt;Seal&gt; the evil away!"</strong></p>`,
+		},
+		validationErrors: epubcheck.ValidationErrors{
+			ValidationIssues: []epubcheck.ValidationError{
+				{
+					Code:     "RSC-005",
+					FilePath: "chapter.html",
+					Message:  unrecognizedElementErrorMessage,
+					Location: &epubcheck.Position{
+						Line:   1,
+						Column: 71,
+					},
+				},
+			},
+		},
+		expectedErrorState: epubcheck.ValidationErrors{
+			ValidationIssues: []epubcheck.ValidationError{
+				{
+					Code:     "RSC-005",
+					FilePath: "chapter.html",
+					Message:  unrecognizedElementErrorMessage,
+					Location: &epubcheck.Position{
+						Line:   1,
+						Column: 71,
+					},
+				},
+			},
+		},
+		validFilesToInitialContent: map[string]string{
+			"chapter.html": `<p class="calibre6"><strong class="calibre4">"Divine Talismans! <Seal> the evil away!"</Seal></strong></p>`,
+		},
+	},
 	`RSC 5: When a blockquote fails to be parsed, if the blockquote ends in a closing span element, a self-closing tag, or just text, then it should be updated to have a paragraph tag inserted at the start and end`: {
 		opfFolder:         "OPS",
 		opfFilename:       "OPS/content.opf",
@@ -1787,6 +1821,8 @@ var handleValidationErrorTestCases = map[string]handleValidationErrorTestCase{
 	},
 }
 
+const unrecognizedElementErrorMessage = `Error while parsing file: element "Seal" not allowed here; expected the element end-tag, text, element "a", "abbr", "area", "audio", "b", "bdi", "bdo", "br", "button", "canvas", "cite", "code", "data", "datalist", "del", "dfn", "em", "embed", "epub:switch", "i", "iframe", "img", "input", "ins", "kbd", "label", "link", "map", "mark", "meta", "meter", "ns1:math", "ns2:svg", "object", "output", "picture", "progress", "q", "ruby", "s", "samp", "script", "select", "slot", "small", "span", "strong", "sub", "sup", "template", "textarea", "time", "u", "var", "video" or "wbr" (with xmlns:ns1="http://www.w3.org/1998/Math/MathML" xmlns:ns2="http://www.w3.org/2000/svg") or an element from another namespace`
+
 func TestHandleValidationErrors(t *testing.T) {
 	t.Parallel()
 
@@ -1809,33 +1845,4 @@ func TestHandleValidationErrors(t *testing.T) {
 			}
 		})
 	}
-}
-
-func TestHandleValidationErrorsForUnrecognizedElement(t *testing.T) {
-	t.Parallel()
-
-	const input = `<p class="calibre6"><strong class="calibre4">"Divine Talismans! <Seal> the evil away!"</Seal></strong></p>`
-	const expected = `<p class="calibre6"><strong class="calibre4">"Divine Talismans! &lt;Seal&gt; the evil away!"</strong></p>`
-	const message = `Error while parsing file: element "Seal" not allowed here; expected the element end-tag, text, element "a", "abbr", "area", "audio", "b", "bdi", "bdo", "br", "button", "canvas", "cite", "code", "data", "datalist", "del", "dfn", "em", "embed", "epub:switch", "i", "iframe", "img", "input", "ins", "kbd", "label", "link", "map", "mark", "meta", "meter", "ns1:math", "ns2:svg", "object", "output", "picture", "progress", "q", "ruby", "s", "samp", "script", "select", "slot", "small", "span", "strong", "sub", "sup", "template", "textarea", "time", "u", "var", "video" or "wbr" (with xmlns:ns1="http://www.w3.org/1998/Math/MathML" xmlns:ns2="http://www.w3.org/2000/svg") or an element from another namespace`
-	var (
-		updatedContents  = map[string]string{}
-		validationErrors = epubcheck.ValidationErrors{
-			ValidationIssues: []epubcheck.ValidationError{
-				{
-					Code:     "RSC-005",
-					FilePath: "chapter.html",
-					Message:  message,
-					Location: &epubcheck.Position{Line: 1, Column: 71},
-				},
-			},
-		}
-	)
-
-	err := epubcheck.HandleValidationErrors(
-		"", "", "", "", "", updatedContents, map[string][]string{},
-		&validationErrors, createTestCaseFileHandlerFunction(map[string]string{"chapter.html": input}, updatedContents), nil,
-	)
-
-	require.NoError(t, err)
-	assert.Equal(t, expected, updatedContents["chapter.html"])
 }
