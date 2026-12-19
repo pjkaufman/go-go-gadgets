@@ -217,9 +217,16 @@ func isStandardElement(name string) bool {
 		"fespotlight", "fetile", "feturbulence", "filter", "foreignobject", "g", "image",
 		"line", "lineargradient", "marker", "mask", "metadata", "path", "pattern", "polygon",
 		"polyline", "radialgradient", "rect", "set", "stop", "switch", "symbol", "text", "textpath",
-		"tspan", "use", "view":
+		"tspan", "use", "view", "package", "manifest", "item", "spine", "itemref", "guide",
+		"reference", "creator", "contributor", "publisher", "date", "description", "subject",
+		"rights", "type", "format", "coverage", "relation", "docauthor", "doctitle",
+		"navmap", "navpoint", "navlabel", "content", "pagelist", "pagetarget", "identifier",
+		"language":
 		return true
 	default:
+		if separator := strings.LastIndexByte(name, ':'); separator != -1 {
+			return isStandardElement(name[separator+1:])
+		}
 		return false
 	}
 }
