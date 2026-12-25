@@ -33,6 +33,19 @@ var parseEPUBCheckTestCases = map[string]parseEPUBCheckTestCase{
 			},
 		},
 	},
+	"A fatal missing-equals attribute issue returns its location and message": {
+		input: `FATAL(RSC-016): ./The_Fruit_of_Evolution___Vol__2.epub/OEBPS/Text/chapter-15.xhtml(181,37): Fatal Error while parsing file: Attribute name "STONE" associated with an element type "COMPASS" must be followed by the ' = ' character.`,
+		expected: epubcheck.ValidationErrors{
+			ValidationIssues: []epubcheck.ValidationError{
+				{
+					Code:     "RSC-016",
+					FilePath: "OEBPS/Text/chapter-15.xhtml",
+					Location: &epubcheck.Position{Line: 181, Column: 37},
+					Message:  `Fatal Error while parsing file: Attribute name "STONE" associated with an element type "COMPASS" must be followed by the ' = ' character.`,
+				},
+			},
+		},
+	},
 	"Multiple validation issues returns multiple models": {
 		input: `ERROR(RSC-005): /home/user/Documents/Book.epub/chapter1.html(5,10): Error while parsing file: element "img" missing required attribute "alt"
 ERROR(RSC-007): /home/user/Documents/Book.epub/chapter2.html(15,20): Referenced resource "chapter3.html" could not be found in the EPUB.`,
