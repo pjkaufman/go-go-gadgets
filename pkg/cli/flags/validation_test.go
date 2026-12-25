@@ -86,6 +86,9 @@ var fileFlagValidationTestCases = map[string]validationFlagTestCase{
 	"A file flag that is not required, is not whitespace, has a value, and has an extension in the required list should not return an error": {
 		flag: flags.NewFileFlag(false, false, new("file.txt"), "test flag", "f", "", "", []string{"txt"}, false),
 	},
+	"A file flag should accept an extension regardless of case": {
+		flag: flags.NewFileFlag(false, false, new("file.PNG"), "test flag", "f", "", "", []string{"png"}, false),
+	},
 	"A file flag that is not required, is not whitespace, has a value, has an extension in the required list, and exists and it must should not return an error": {
 		flag:  flags.NewFileFlag(false, false, new("new.txt"), "test flag", "f", "", "", []string{"txt"}, true),
 		setup: setupFiletTest,

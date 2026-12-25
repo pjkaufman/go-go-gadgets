@@ -2,6 +2,8 @@ package cmd
 
 import (
 	"bytes"
+	"fmt"
+	"path/filepath"
 	"strings"
 
 	"github.com/pjkaufman/go-go-gadgets/pkg/cli/flags"
@@ -42,33 +44,14 @@ var procCmd = &cobra.Command{
 			logger.WriteFatal(err.Error())
 		}
 
-		var isPng = strings.HasSuffix(file, ".png")
-
-		// remove exif data if specified
 		if !quiet && removeExif {
 			logger.WriteInfof("removing exif data for %s\n", file)
 		}
-
-		var newData []byte
-		if isPng {
-			newData, err = image.PngRemoveExifData(data)
-		} else {
-			newData, err = image.JpegRemoveExifData(data)
-		}
-		if err != nil {
-			logger.WriteFatal(err.Error())
-		}
-
-		var resizeImage = width != 0
-		if !quiet && resizeImage {
+		if !quiet && width > 0 {
 			logger.WriteInfof("resizing image to width %d for %s\n", width, file)
 		}
 
-		if isPng {
-			newData, err = image.PngResize(newData, width)
-		} else {
-			newData, err = image.JpegResize(newData, width, &quality)
-		}
+		newData, err := processImage(file, data, removeExif, width, quality)
 		if err != nil {
 			logger.WriteFatal(err.Error())
 		}
@@ -90,6 +73,40 @@ var procCmd = &cobra.Command{
 			}
 		}
 	},
+}
+
+func processImage(file string, data []byte, removeExif bool, width, quality int) ([]byte, error) {
+	if width < 0 {
+		return nil, fmt.Errorf("width must be greater than zero, got %d", width)
+	}
+
+	isPng := strings.EqualFold(filepath.Ext(file), ".png")
+	newData := data
+	var err error
+
+	if removeExif {
+		if isPng {
+			newData, err = image.PngRemoveExifData(newData)
+		} else {
+			newData, err = image.JpegRemoveExifData(newData)
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if width > 0 {
+		if isPng {
+			newData, err = image.PngResize(newData, width)
+		} else {
+			newData, err = image.JpegResize(newData, width, &quality)
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return newData, nil
 }
 
 func init() {
