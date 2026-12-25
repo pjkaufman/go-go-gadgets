@@ -785,6 +785,62 @@ var handleValidationErrorTestCases = map[string]handleValidationErrorTestCase{
 			"chapter.html": `<p class="calibre6">"<Sing_> Arondight! <Dance_> Tunas!"</Dance_></Sing_></p>`,
 		},
 	},
+	"RSC 16: When an attribute name is missing an equals sign, convert the element to escaped text": {
+		expectedFileState: map[string]string{
+			"OEBPS/Text/chapter-15.xhtml": `    <p class="class2">&lt;COMPASS STONE&gt; By channeling the user's mana into it, the Compass Stone will always point to them. If the user is in trouble, it glows red to inform others of the danger.</p>`,
+		},
+		validationErrors: epubcheck.ValidationErrors{
+			ValidationIssues: []epubcheck.ValidationError{
+				{
+					Code:     "RSC-016",
+					FilePath: "OEBPS/Text/chapter-15.xhtml",
+					Message:  `Fatal Error while parsing file: Attribute name "STONE" associated with an element type "COMPASS" must be followed by the ' = ' character.`,
+					Location: &epubcheck.Position{Line: 1, Column: 37},
+				},
+			},
+		},
+		expectedErrorState: epubcheck.ValidationErrors{
+			ValidationIssues: []epubcheck.ValidationError{
+				{
+					Code:     "RSC-016",
+					FilePath: "OEBPS/Text/chapter-15.xhtml",
+					Message:  `Fatal Error while parsing file: Attribute name "STONE" associated with an element type "COMPASS" must be followed by the ' = ' character.`,
+					Location: &epubcheck.Position{Line: 1, Column: 37},
+				},
+			},
+		},
+		validFilesToInitialContent: map[string]string{
+			"OEBPS/Text/chapter-15.xhtml": `    <p class="class2"><COMPASS STONE> By channeling the user's mana into it, the Compass Stone will always point to them. If the user is in trouble, it glows red to inform others of the danger.</p>`,
+		},
+	},
+	"RSC 16: When an invalid element has a closing tag, remove it after converting its opening tag": {
+		expectedFileState: map[string]string{
+			"chapter.xhtml": `<p>&lt;BLADE OF'POWER&gt;Strike!</p>`,
+		},
+		validationErrors: epubcheck.ValidationErrors{
+			ValidationIssues: []epubcheck.ValidationError{
+				{
+					Code:     "RSC-016",
+					FilePath: "chapter.xhtml",
+					Message:  `Fatal Error while parsing file: Attribute name "OF_POWER" associated with an element type "BLADE" must be followed by the ' = ' character.`,
+					Location: &epubcheck.Position{Line: 1, Column: 15},
+				},
+			},
+		},
+		expectedErrorState: epubcheck.ValidationErrors{
+			ValidationIssues: []epubcheck.ValidationError{
+				{
+					Code:     "RSC-016",
+					FilePath: "chapter.xhtml",
+					Message:  `Fatal Error while parsing file: Attribute name "OF_POWER" associated with an element type "BLADE" must be followed by the ' = ' character.`,
+					Location: &epubcheck.Position{Line: 1, Column: 15},
+				},
+			},
+		},
+		validFilesToInitialContent: map[string]string{
+			"chapter.xhtml": `<p><BLADE OF_POWER>Strike!</BLADE></p>`,
+		},
+	},
 	`RSC 5: When a blockquote fails to be parsed, if the blockquote ends in a closing span element, a self-closing tag, or just text, then it should be updated to have a paragraph tag inserted at the start and end`: {
 		opfFolder:         "OPS",
 		opfFilename:       "OPS/content.opf",

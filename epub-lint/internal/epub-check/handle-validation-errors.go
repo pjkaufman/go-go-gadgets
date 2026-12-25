@@ -373,6 +373,19 @@ func HandleValidationErrors(opfFolder, ncxFilename, opfFilename, epubTitle, epub
 				fileUpdated = message.FilePath
 				edits = append(edits, update)
 			}
+		case "RSC-016":
+			elementName, foundElementName := getMalformedAttributeElementName(message.Message)
+			if !foundElementName || message.Location == nil {
+				continue
+			}
+
+			fileContent, err = getContentByFileName(message.FilePath)
+			if err != nil {
+				return err
+			}
+
+			fileUpdated = message.FilePath
+			edits = rulefixes.FixUnrecognizedElement(message.Location.Line, message.Location.Column, elementName, fileContent)
 		case "RSC-017":
 			if message.Message == noTitleEl {
 				fileContent, err = getContentByFileName(message.FilePath)
@@ -484,4 +497,17 @@ func getUnrecognizedElementName(message string) (string, bool) {
 	}
 
 	return remainder[:quoteEnd], true
+}
+
+func getMalformedAttributeElementName(message string) (string, bool) {
+	if !strings.HasPrefix(message, fatalAttributeName) || !strings.HasSuffix(message, missingAttributeEquals) {
+		return "", false
+	}
+
+	elementTypeIndex := strings.Index(message, attributeElementType)
+	if elementTypeIndex == -1 {
+		return "", false
+	}
+
+	return getFirstQuotedValue(message, elementTypeIndex+len(attributeElementType))
 }
