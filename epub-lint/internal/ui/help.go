@@ -9,6 +9,7 @@ type helpKeys struct {
 	prevNextSuggestion helpKey
 	prevNextIssueType  helpKey
 	prevNextFile       helpKey
+	prevNextCssFile    helpKey
 	edit               helpKey
 	copy               helpKey
 	accept             helpKey
@@ -42,6 +43,11 @@ var (
 			keys:  "PgUp/PgDn",
 			long:  "Previous/Next File",
 			short: "File",
+		},
+		prevNextCssFile: helpKey{
+			keys:  "↑/↓",
+			long:  "Previous/Next CSS File",
+			short: "CSS File",
 		},
 		edit: helpKey{
 			keys:  "E",
@@ -177,7 +183,7 @@ func (m FixableIssuesModel) currentFooterBindings(keys helpKeys) []helpKey {
 
 	case stageCssSelection:
 		return []helpKey{
-			keys.prevNextSuggestion,
+			keys.prevNextCssFile,
 			keys.accept,
 			keys.exitWithoutSaving,
 		}

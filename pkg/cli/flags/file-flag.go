@@ -44,7 +44,9 @@ func (s FileFlag) Validate() error {
 
 	if len(s.Extensions) != 0 && s.Value != nil {
 		var ext = strings.TrimPrefix(filepath.Ext(strings.TrimSpace(*s.Value)), ".")
-		if !slices.Contains(s.Extensions, ext) {
+		if !slices.ContainsFunc(s.Extensions, func(extension string) bool {
+			return strings.EqualFold(extension, ext)
+		}) {
 			return fmt.Errorf("%s has extension %q, must have one of the following extensions: %s", s.Name, ext, strings.Join(s.Extensions, ", "))
 		}
 	}
